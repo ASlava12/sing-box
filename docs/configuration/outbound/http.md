@@ -15,6 +15,7 @@
   "headers": {},
   "version": 0,
   "disable_version_fallback": false,
+  "preserve_destination_domain": false,
   "tls": {},
 
   ... // HTTP2 Fields / QUIC Fields
@@ -71,6 +72,16 @@ When `3`, [HTTP2 Fields](#http2-fields) are replaced by [QUIC Fields](#quic-fiel
 !!! question "Since sing-box 1.15.0"
 
 Disable automatic fallback to lower HTTP version.
+
+#### preserve_destination_domain
+
+!!! question "Since sing-box 1.15.0"
+
+Preserve the original FakeIP domain in TCP CONNECT requests even when a route
+`resolve` action resolved it to IP addresses for route matching.
+
+The proxy resolves the domain itself; the locally resolved IP is not pinned.
+This option does not affect literal IP destinations or UDP. Disabled by default.
 
 #### tls
 

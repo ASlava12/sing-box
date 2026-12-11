@@ -3,6 +3,7 @@ package http
 import (
 	"context"
 	"net"
+	"slices"
 
 	"github.com/sagernet/sing-box/adapter"
 	"github.com/sagernet/sing-box/adapter/outbound"
@@ -30,8 +31,9 @@ var (
 
 type Outbound struct {
 	outbound.Adapter
-	logger logger.ContextLogger
-	client *http.Client
+	logger                    logger.ContextLogger
+	client                    *http.Client
+	preserveDestinationDomain bool
 }
 
 func NewOutbound(ctx context.Context, router adapter.Router, logger log.ContextLogger, tag string, options option.HTTPOutboundOptions) (adapter.Outbound, error) {
@@ -54,9 +56,10 @@ func NewOutbound(ctx context.Context, router adapter.Router, logger log.ContextL
 		return nil, err
 	}
 	return &Outbound{
-		Adapter: outbound.NewAdapterWithDialerOptions(C.TypeHTTP, tag, []string{N.NetworkTCP, N.NetworkUDP}, options.DialerOptions),
-		logger:  logger,
-		client:  client,
+		Adapter:                   outbound.NewAdapterWithDialerOptions(C.TypeHTTP, tag, []string{N.NetworkTCP, N.NetworkUDP}, options.DialerOptions),
+		logger:                    logger,
+		client:                    client,
+		preserveDestinationDomain: options.PreserveDestinationDomain,
 	}, nil
 }
 
@@ -87,6 +90,9 @@ func (h *Outbound) Start(stage adapter.StartStage, scope *adapter.Scope) error {
 func (h *Outbound) DialContext(ctx context.Context, network string, destination M.Socksaddr) (net.Conn, error) {
 	ctx, metadata := adapter.ExtendContext(ctx)
 	metadata.Outbound = h.Tag()
+	if N.NetworkName(network) == N.NetworkTCP {
+		destination = connectDestination(metadata, destination, h.preserveDestinationDomain)
+	}
 	metadata.Destination = destination
 	switch N.NetworkName(network) {
 	case N.NetworkTCP:
@@ -110,4 +116,15 @@ func (h *Outbound) ListenPacket(ctx context.Context, destination M.Socksaddr) (n
 	metadata.Destination = destination
 	h.logger.InfoContext(ctx, "outbound packet connection to ", destination)
 	return h.client.ListenPacket(ctx, destination)
+}
+
+// Preserve the FakeIP hostname for CONNECT when a resolve rule supplied IPs
+// for routing. Do not change literal IP destinations or explicit overrides.
+func connectDestination(metadata *adapter.InboundContext, destination M.Socksaddr, preserve bool) M.Socksaddr {
+	if preserve && metadata.FakeIP && metadata.Destination.IsDomain() &&
+		destination.IsIP() && destination.Port == metadata.Destination.Port &&
+		slices.Contains(metadata.DestinationAddresses, destination.Addr) {
+		return metadata.Destination
+	}
+	return destination
 }

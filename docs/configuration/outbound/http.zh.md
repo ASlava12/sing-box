@@ -15,6 +15,7 @@
   "headers": {},
   "version": 0,
   "disable_version_fallback": false,
+  "preserve_destination_domain": false,
   "tls": {},
 
   ... // HTTP2 字段 / QUIC 字段
@@ -71,6 +72,16 @@ HTTP 版本。
 !!! question "自 sing-box 1.15.0 起"
 
 禁用自动回退到更低的 HTTP 版本。
+
+#### preserve_destination_domain
+
+!!! question "自 sing-box 1.15.0 起"
+
+即使路由的 `resolve` 操作已将 FakeIP 域名解析为 IP 地址用于路由匹配，
+也在 TCP CONNECT 请求中保留原始域名。
+
+代理自行解析该域名，不固定本地解析得到的 IP 地址。
+此选项不影响 IP 地址字面量或 UDP，默认关闭。
 
 #### tls
 
