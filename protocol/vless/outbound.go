@@ -35,16 +35,17 @@ var (
 
 type Outbound struct {
 	outbound.Adapter
-	logger          logger.ContextLogger
-	dialer          N.Dialer
-	client          *vless.Client
-	serverAddr      M.Socksaddr
-	multiplexDialer *mux.Client
-	tlsConfig       tls.Config
-	tlsDialer       tls.Dialer
-	transport       adapter.V2RayClientTransport
-	packetAddr      bool
-	xudp            bool
+	logger                    logger.ContextLogger
+	dialer                    N.Dialer
+	client                    *vless.Client
+	serverAddr                M.Socksaddr
+	multiplexDialer           *mux.Client
+	tlsConfig                 tls.Config
+	tlsDialer                 tls.Dialer
+	transport                 adapter.V2RayClientTransport
+	packetAddr                bool
+	xudp                      bool
+	preserveDestinationDomain bool
 }
 
 func NewOutbound(ctx context.Context, router adapter.Router, logger log.ContextLogger, tag string, options option.VLESSOutboundOptions) (adapter.Outbound, error) {
@@ -53,10 +54,11 @@ func NewOutbound(ctx context.Context, router adapter.Router, logger log.ContextL
 		return nil, err
 	}
 	outbound := &Outbound{
-		Adapter:    outbound.NewAdapterWithDialerOptions(C.TypeVLESS, tag, options.Network.Build(), options.DialerOptions),
-		logger:     logger,
-		dialer:     outboundDialer,
-		serverAddr: options.ServerOptions.Build(),
+		Adapter:                   outbound.NewAdapterWithDialerOptions(C.TypeVLESS, tag, options.Network.Build(), options.DialerOptions),
+		preserveDestinationDomain: options.PreserveDestinationDomain,
+		logger:                    logger,
+		dialer:                    outboundDialer,
+		serverAddr:                options.ServerOptions.Build(),
 	}
 	if options.TLS != nil {
 		outbound.tlsConfig, err = tls.NewClientWithOptions(tls.ClientOptions{
@@ -107,6 +109,9 @@ func NewOutbound(ctx context.Context, router adapter.Router, logger log.ContextL
 }
 
 func (h *Outbound) DialContext(ctx context.Context, network string, destination M.Socksaddr) (net.Conn, error) {
+	if h.preserveDestinationDomain {
+		destination = outbound.FakeIPDestination(adapter.ContextFrom(ctx), network, destination)
+	}
 	if h.multiplexDialer == nil {
 		switch N.NetworkName(network) {
 		case N.NetworkTCP:

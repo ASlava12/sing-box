@@ -21,7 +21,8 @@ type VLESSOutboundOptions struct {
 	Flow    string      `json:"flow,omitempty"`
 	Network NetworkList `json:"network,omitempty"`
 	OutboundTLSOptionsContainer
-	Multiplex      *OutboundMultiplexOptions `json:"multiplex,omitempty"`
-	Transport      *V2RayTransportOptions    `json:"transport,omitempty"`
-	PacketEncoding *string                   `json:"packet_encoding,omitempty"`
+	Multiplex                 *OutboundMultiplexOptions `json:"multiplex,omitempty"`
+	Transport                 *V2RayTransportOptions    `json:"transport,omitempty"`
+	PacketEncoding            *string                   `json:"packet_encoding,omitempty"`
+	PreserveDestinationDomain bool                      `json:"preserve_destination_domain,omitempty"`
 }

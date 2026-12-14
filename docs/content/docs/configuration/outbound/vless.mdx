@@ -14,6 +14,7 @@ title: VLESS
   "uuid": "bf000d23-0752-40b4-affe-68f7707a9661",
   "flow": "xtls-rprx-vision",
   "network": "tcp",
+  "preserve_destination_domain": false,
   "tls": {},
   "packet_encoding": "",
   "multiplex": {},
@@ -58,6 +59,12 @@ Enabled network
 One of `tcp` `udp`.
 
 Both is enabled by default.
+
+#### preserve_destination_domain
+
+For TCP connections to FakeIP destinations resolved during routing, send the original
+domain to the proxy so it can resolve the name itself. The proxy may choose a different
+IP address from the one used for local route selection. Disabled by default.
 
 #### tls
 
